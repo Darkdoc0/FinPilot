@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { MotionConfig } from 'motion/react';
 import './index.css';
 import Onboarding from './components/Onboarding';
 import Layout from './components/Layout';
@@ -35,6 +36,7 @@ function App() {
   if (!isLoaded) return null;
 
   return (
+    <MotionConfig reducedMotion="user">
     <ToastProvider>
       {!profile ? (
         <div className="app-container" style={{ paddingBottom: '1.25rem' }}>
@@ -50,6 +52,7 @@ function App() {
         </>
       )}
     </ToastProvider>
+    </MotionConfig>
   );
 }
 

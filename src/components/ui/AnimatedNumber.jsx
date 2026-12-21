@@ -1,43 +1,31 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
+import { animate, motion, useMotionValue, useTransform } from 'motion/react';
 import { usePrefersReducedMotion } from './hooks';
 
-const easeOutExpo = (t) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t));
-
 /**
- * Counts from the previous value to `value`. Renders the final value immediately
- * when reduced motion is preferred.
+ * Counts from the previous value to `value` without re-rendering React on every frame.
+ * Shows the final value at once when reduced motion is preferred (also in tests, which lack matchMedia).
  */
 export default function AnimatedNumber({ value, duration = 900, format = (n) => Math.round(n).toLocaleString('en-IN'), className, style }) {
   const reduced = usePrefersReducedMotion();
-  const [display, setDisplay] = useState(reduced ? value : 0);
-  const fromRef = useRef(reduced ? value : 0);
+  const count = useMotionValue(reduced ? value : 0);
+  const text = useTransform(count, (n) => format(n));
 
   useEffect(() => {
     if (reduced) {
-      setDisplay(value);
-      fromRef.current = value;
+      count.set(value);
       return undefined;
     }
-    const from = fromRef.current;
-    const start = performance.now();
-    let raf;
-    const tick = (now) => {
-      const t = Math.min(1, (now - start) / duration);
-      const current = from + (value - from) * easeOutExpo(t);
-      setDisplay(current);
-      if (t < 1) raf = requestAnimationFrame(tick);
-      else fromRef.current = value;
-    };
-    raf = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(raf);
-      fromRef.current = value;
-    };
-  }, [value, duration, reduced]);
+    const controls = animate(count, value, { duration: duration / 1000, ease: [0.16, 1, 0.3, 1] });
+    return () => controls.stop();
+  }, [count, value, duration, reduced]);
 
+  const cls = `tabular ${className || ''}`;
+  // Reduced motion: plain text, updated in the same render (Motion would update a frame later).
+  if (reduced) return <span className={cls} style={style}>{format(value)}</span>;
   return (
-    <span className={`tabular ${className || ''}`} style={style}>
-      {format(display)}
-    </span>
+    <motion.span className={cls} style={style}>
+      {text}
+    </motion.span>
   );
 }

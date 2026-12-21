@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useExitTransition } from './ui/hooks';
+import { AnimatePresence, motion } from 'motion/react';
+import { fade, springs } from './ui/motion';
 import { apiFetch, AuthRequiredError, RateLimitedError } from '../utils/api';
 
 /** What to tell the user when a chat request fails. */
@@ -19,7 +20,6 @@ const SUGGESTIONS = ['How is my safe-to-spend calculated?', 'Explain the 50/30/2
 
 const FinPilotAI = ({ profile }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const { mounted, closing } = useExitTransition(isOpen, 240);
   const [messages, setMessages] = useState([
     { role: 'model', parts: [{ text: `Hi${profile?.name ? ` ${profile.name.split(' ')[0]}` : ''}! I'm FinPilot AI. Ask me anything about budgeting, your plan, or how investing works.` }] },
   ]);
@@ -31,7 +31,7 @@ const FinPilotAI = ({ profile }) => {
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' });
-  }, [messages, isLoading, mounted]);
+  }, [messages, isLoading, isOpen]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -89,8 +89,17 @@ const FinPilotAI = ({ profile }) => {
         </svg>
       </button>
 
-      {mounted && (
-        <div className={`chat-panel ${closing ? 'is-closing' : ''}`} role="dialog" aria-label="FinPilot AI chat">
+      <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          className="chat-panel"
+          role="dialog"
+          aria-label="FinPilot AI chat"
+          initial={{ opacity: 0, y: 24, scale: 0.92 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 24, scale: 0.92, transition: fade }}
+          transition={springs.gentle}
+        >
           <div className="chat-header">
             <div className="flex items-center gap-3">
               <div className="chat-avatar">
@@ -145,8 +154,9 @@ const FinPilotAI = ({ profile }) => {
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" /></svg>
             </button>
           </form>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </>
   );
 };

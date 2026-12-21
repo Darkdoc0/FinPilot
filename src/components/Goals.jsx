@@ -4,6 +4,8 @@ import Sheet from './ui/Sheet';
 import AnimatedNumber from './ui/AnimatedNumber';
 import { useToast } from './ui/Toast';
 import { formatINR } from './ui/hooks';
+import { AnimatePresence, motion } from 'motion/react';
+import { listItem } from './ui/motion';
 
 const CONFETTI_COLORS = ['var(--color-primary)', 'var(--color-success)', 'var(--color-warning)', '#f472b6', '#60a5fa'];
 
@@ -37,7 +39,6 @@ const Goals = ({ profile }) => {
   const [fundingGoal, setFundingGoal] = useState(null);
   const [fundAmount, setFundAmount] = useState('');
   const [celebrateId, setCelebrateId] = useState(null);
-  const [removingId, setRemovingId] = useState(null);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -92,17 +93,8 @@ const Goals = ({ profile }) => {
     }
   };
 
-  const handleDelete = (id) => {
-    setRemovingId(id);
-    setTimeout(() => {
-      setGoals((list) => {
-        const updated = list.filter((g) => g.id !== id);
-        saveGoals(updated);
-        return updated;
-      });
-      setRemovingId(null);
-    }, 280);
-  };
+  // Save at once; Motion plays the exit animation after the card leaves state.
+  const handleDelete = (id) => persist(goals.filter((g) => g.id !== id));
 
   const remaining = fundingGoal ? Math.max(0, fundingGoal.target - fundingGoal.current) : 0;
   const quickAmounts = [500, 1000, 5000].filter((a) => !remaining || a < remaining);
@@ -151,15 +143,13 @@ const Goals = ({ profile }) => {
             <p className="m-0 font-semibold">You haven't set any goals yet.</p>
           </div>
         ) : (
-          <div className="flex-col gap-3 stagger">
-            {goals.map((goal) => {
+          <div className="flex-col gap-3">
+            <AnimatePresence initial={true}>
+            {goals.map((goal, i) => {
               const percent = goal.target > 0 ? Math.min(100, Math.round((goal.current / goal.target) * 100)) : 0;
               const complete = percent >= 100;
               return (
-                <div
-                  key={goal.id}
-                  className={`card goal-card ${complete ? 'is-complete' : ''} ${removingId === goal.id ? 'is-removing' : ''}`}
-                >
+                <motion.div key={goal.id} className={`card goal-card ${complete ? 'is-complete' : ''}`} {...listItem(i)}>
                   {celebrateId === goal.id && <Confetti />}
                   <div className="flex justify-between items-start mb-2">
                     <h4 className="m-0 text-lg flex items-center gap-2">
@@ -187,9 +177,10 @@ const Goals = ({ profile }) => {
                       + Add Funds
                     </button>
                   </div>
-                </div>
+                </motion.div>
               );
             })}
+            </AnimatePresence>
           </div>
         )}
       </section>

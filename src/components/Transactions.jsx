@@ -4,6 +4,8 @@ import Sheet from './ui/Sheet';
 import AnimatedNumber from './ui/AnimatedNumber';
 import { useToast } from './ui/Toast';
 import { formatINR } from './ui/hooks';
+import { AnimatePresence, motion } from 'motion/react';
+import { listItem } from './ui/motion';
 
 const FILTERS = ['All', 'Income', 'Expense'];
 const EXPENSE_CATEGORIES = ['Food', 'Groceries', 'Transport', 'Bills', 'Shopping', 'Health', 'Entertainment', 'Other'];
@@ -27,7 +29,6 @@ function Transactions({ profile }) {
   const [transactions, setTransactions] = useState([]);
   const [isAdding, setIsAdding] = useState(false);
   const [newTx, setNewTx] = useState(EMPTY_TX);
-  const [removingId, setRemovingId] = useState(null);
 
   useEffect(() => {
     const loaded = getTransactions();
@@ -64,17 +65,8 @@ function Transactions({ profile }) {
     toast(`${newTx.type} of ${formatINR(Math.abs(amountNum))} added`, 'success');
   };
 
-  const handleDelete = (id) => {
-    setRemovingId(id);
-    setTimeout(() => {
-      setTransactions((list) => {
-        const updated = list.filter((t) => t.id !== id);
-        saveTransactions(updated);
-        return updated;
-      });
-      setRemovingId(null);
-    }, 260);
-  };
+  // Save at once; Motion plays the exit animation after the row leaves state.
+  const handleDelete = (id) => persist(transactions.filter((t) => t.id !== id));
 
   const setType = (type) =>
     setNewTx((tx) => ({ ...tx, type, category: type === 'Expense' ? EXPENSE_CATEGORIES[0] : INCOME_CATEGORIES[0] }));
@@ -149,11 +141,12 @@ function Transactions({ profile }) {
           groups.map((g) => (
             <div key={g.label}>
               <div className="list-group-label">{g.label}</div>
-              <div className="stagger">
-                {g.items.map((t) => {
+              <div>
+                <AnimatePresence initial={true}>
+                {g.items.map((t, i) => {
                   const isIncome = t.amount > 0;
                   return (
-                    <div key={t.id} className={`list-item ${removingId === t.id ? 'is-removing' : ''}`}>
+                    <motion.div key={t.id} className="list-item" {...listItem(i)}>
                       <div className={`circle-icon ${isIncome ? 'tone-success' : 'tone-danger'}`}>
                         {isIncome ? (
                           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
@@ -171,9 +164,10 @@ function Transactions({ profile }) {
                       <button className="icon-btn danger" onClick={() => handleDelete(t.id)} aria-label={`Delete ${t.description}`} title="Delete">
                         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
                       </button>
-                    </div>
+                    </motion.div>
                   );
                 })}
+                </AnimatePresence>
               </div>
             </div>
           ))

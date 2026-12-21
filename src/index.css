@@ -672,12 +672,6 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .list-item + .list-item { border-top: 1px solid var(--color-border); }
 .list-item:hover { background-color: var(--color-surface-2); }
 .list-item:hover + .list-item { border-top-color: transparent; }
-.is-removing {
-  opacity: 0 !important;
-  transform: translateX(40px) !important;
-  transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out) !important;
-  pointer-events: none;
-}
 
 .list-group-label {
   font-size: 0.75rem; font-weight: 700;
@@ -896,7 +890,6 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
   -webkit-backdrop-filter: blur(3px);
   z-index: 2000;
   display: flex; align-items: flex-end; justify-content: center;
-  animation: fadeOnly var(--dur-base) var(--ease-out) both;
 }
 .sheet {
   width: 100%;
@@ -909,15 +902,11 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
   border-bottom: none;
   padding: 0.75rem 1.5rem calc(1.5rem + env(safe-area-inset-bottom));
   box-shadow: var(--shadow-lg);
-  animation: sheetUp 380ms var(--ease-out) both;
 }
 .sheet-handle { width: 40px; height: 5px; border-radius: 999px; background: var(--color-border); margin: 0 auto 1rem; }
-.sheet-backdrop.is-closing { animation: fadeOnly var(--dur-base) var(--ease-out) reverse both; }
-.sheet-backdrop.is-closing .sheet { animation: sheetDown var(--dur-base) var(--ease-in-out) both; }
 @media (min-width: 640px) {
   .sheet-backdrop { align-items: center; }
-  .sheet { border-radius: 1.5rem; border-bottom: 1px solid var(--color-border); max-width: 440px; animation-name: popIn; }
-  .sheet-backdrop.is-closing .sheet { animation-name: popOut; }
+  .sheet { border-radius: 1.5rem; border-bottom: 1px solid var(--color-border); max-width: 440px; }
 }
 
 .stepper { display: flex; align-items: center; gap: 0.75rem; }
@@ -947,9 +936,7 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
   color: var(--color-bg);
   font-size: 0.9rem; font-weight: 600;
   box-shadow: var(--shadow-lg);
-  animation: toastIn 420ms var(--ease-spring) both;
 }
-.toast.is-leaving { animation: toastOut 220ms var(--ease-in-out) both; }
 .toast-icon {
   width: 22px; height: 22px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
@@ -1003,9 +990,7 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
   display: flex; flex-direction: column;
   overflow: hidden;
   transform-origin: bottom right;
-  animation: chatIn 420ms var(--ease-out) both;
 }
-.chat-panel.is-closing { animation: chatOut 240ms var(--ease-in-out) both; }
 .chat-header {
   background: var(--color-surface);
   padding: 1rem 1.1rem;
@@ -1154,13 +1139,7 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 @keyframes slideFromLeft { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
 @keyframes popIn { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
 @keyframes popOut { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.9); } }
-@keyframes sheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-@keyframes sheetDown { from { transform: translateY(0); } to { transform: translateY(100%); } }
-@keyframes chatIn { from { opacity: 0; transform: translateY(24px) scale(0.92); } to { opacity: 1; transform: none; } }
-@keyframes chatOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(24px) scale(0.92); } }
 @keyframes bubbleIn { from { opacity: 0; transform: translateY(8px) scale(0.96); } to { opacity: 1; transform: none; } }
-@keyframes toastIn { from { opacity: 0; transform: translateY(-20px) scale(0.9); } to { opacity: 1; transform: none; } }
-@keyframes toastOut { to { opacity: 0; transform: translateY(-14px) scale(0.95); } }
 @keyframes growUp { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @keyframes navPop { 0% { transform: scale(0.8); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }

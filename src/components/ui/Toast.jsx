@@ -1,4 +1,6 @@
 import { createContext, useCallback, useContext, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { fade, springs } from './motion';
 
 const ToastContext = createContext(() => {});
 
@@ -8,15 +10,12 @@ export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
   const idRef = useRef(0);
 
-  const dismiss = useCallback((id) => {
-    setToasts((list) => list.map((t) => (t.id === id ? { ...t, leaving: true } : t)));
-    setTimeout(() => setToasts((list) => list.filter((t) => t.id !== id)), 220);
-  }, []);
+  const dismiss = useCallback((id) => setToasts((list) => list.filter((t) => t.id !== id)), []);
 
   const toast = useCallback(
     (message, type = 'info', duration = 2800) => {
       const id = ++idRef.current;
-      setToasts((list) => [...list.slice(-2), { id, message, type, leaving: false }]);
+      setToasts((list) => [...list.slice(-2), { id, message, type }]);
       setTimeout(() => dismiss(id), duration);
     },
     [dismiss]
@@ -26,12 +25,23 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={toast}>
       {children}
       <div className="toast-region" role="status" aria-live="polite">
-        {toasts.map((t) => (
-          <div key={t.id} className={`toast toast-${t.type} ${t.leaving ? 'is-leaving' : ''}`} onClick={() => dismiss(t.id)}>
-            <span className="toast-icon" aria-hidden="true">{ICONS[t.type]}</span>
-            <span>{t.message}</span>
-          </div>
-        ))}
+        <AnimatePresence initial={false}>
+          {toasts.map((t) => (
+            <motion.div
+              key={t.id}
+              layout
+              className={`toast toast-${t.type}`}
+              onClick={() => dismiss(t.id)}
+              initial={{ opacity: 0, y: -20, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -14, scale: 0.95, transition: fade }}
+              transition={springs.snappy}
+            >
+              <span className="toast-icon" aria-hidden="true">{ICONS[t.type]}</span>
+              <span>{t.message}</span>
+            </motion.div>
+          ))}
+        </AnimatePresence>
       </div>
     </ToastContext.Provider>
   );
