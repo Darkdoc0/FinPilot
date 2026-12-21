@@ -13,7 +13,8 @@ const MAX_TOOL_ROUNDS = 3;
 
 // ---------- Security middleware ----------
 // Only our own front-ends may call this API from a browser.
-const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || 'http://localhost:5173,http://localhost:4173')
+// Default includes the live site, so a deploy without the env var does not lock out our own front end.
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://fin-pilot-rosy.vercel.app,http://localhost:5173,http://localhost:4173')
   .split(',')
   .map((o) => o.trim())
   .filter(Boolean);
