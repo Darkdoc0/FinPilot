@@ -1,5 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { useExitTransition } from './ui/hooks';
+import { apiFetch, AuthRequiredError, RateLimitedError } from '../utils/api';
+
+/** What to tell the user when a chat request fails. */
+function chatErrorText(error) {
+  if (error instanceof AuthRequiredError) return 'Please sign in (Profile → Sign in with Google) to use the assistant.';
+  if (error instanceof RateLimitedError) {
+    if (error.resetsAt) {
+      const time = new Date(error.resetsAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+      return `You've used today's assistant messages. They reset at ${time} IST.`;
+    }
+    return "You're sending messages quickly. Please wait a minute and try again.";
+  }
+  return "I couldn't reach the assistant right now. Please try again in a moment.";
+}
 
 const SUGGESTIONS = ['How is my safe-to-spend calculated?', 'Explain the 50/30/20 rule', 'What is an emergency fund?'];
 
@@ -40,20 +54,15 @@ const FinPilotAI = ({ profile }) => {
     setIsLoading(true);
 
     try {
-      const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001';
-      const response = await fetch(`${backendUrl}/api/chat`, {
+      const data = await apiFetch('/api/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: userText, profile, previousInteractionId: lastInteractionId }),
+        json: { message: userText, profile, previousInteractionId: lastInteractionId },
       });
-      if (!response.ok) throw new Error(`Server error: ${response.status}`);
-
-      const data = await response.json();
       setMessages([...newMessages, { role: 'model', parts: [{ text: data.text || "I'm sorry, I couldn't generate a response." }] }]);
       if (data.interactionId) setLastInteractionId(data.interactionId);
     } catch (error) {
       console.error('Chat API Error:', error);
-      setMessages([...newMessages, { role: 'model', error: true, parts: [{ text: "I couldn't reach the assistant right now. Please try again in a moment." }] }]);
+      setMessages([...newMessages, { role: 'model', error: true, parts: [{ text: chatErrorText(error) }] }]);
     } finally {
       setIsLoading(false);
     }

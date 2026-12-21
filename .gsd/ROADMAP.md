@@ -34,7 +34,7 @@ Two tracks run in parallel. **Track A** is code. **Track B** is validation and b
 
 #### Phase 11: Platform Foundation
 **Objective**: Make it a real multi-device SaaS backend.
-- [ ] Verify Firebase ID tokens on every API call; per-user rate limits
+- [x] Verify Firebase ID tokens on /api/chat (future account/billing routes reuse verifyAuth); per-user rate limit + daily AI quota (Plan 11.1). /api/stocks stays public for Learn mode. Needs FIREBASE_SERVICE_ACCOUNT on the deployed server.
 - [ ] Firestore as source of truth (local cache for offline); conflict-safe sync via timestamps
 - [ ] Legal pages: Privacy (DPDP), Terms, disclaimers, grievance contact; consent at onboarding
 - [ ] Account deletion + data export

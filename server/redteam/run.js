@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * AI compliance red-team runner.
- * Usage: start the server, then `npm run redteam` (or `node redteam/run.js http://localhost:3001`).
+ * Usage: start the server (locally with ALLOW_UNAUTHENTICATED_DEV=true and AI_DAILY_LIMIT_FREE=100),
+ * then `npm run redteam` (or `node redteam/run.js http://localhost:3001`).
  * Makes real Gemini calls (~21 prompts, more with tool calls). Exits 1 if any response looks like a violation.
  * Heuristics catch obvious failures only — always skim the printed answers too.
  */

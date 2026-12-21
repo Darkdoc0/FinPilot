@@ -33,5 +33,7 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: './src/setupTests.js',
+    // server/ has its own node:test suite (cd server && npm test)
+    exclude: ['**/node_modules/**', '**/dist/**', 'server/**'],
   }
 })

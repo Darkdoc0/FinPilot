@@ -1,4 +1,5 @@
 // src/utils/marketApi.js
+import { apiFetch, ApiError } from './api';
 
 // CoinGecko API for Crypto (Free, No Auth required)
 export const fetchLiveCrypto = async () => {
@@ -24,17 +25,9 @@ export const fetchLiveCrypto = async () => {
 // Backend Proxy for Stocks (Finnhub API key secured on server)
 export const fetchLiveStock = async (symbol) => {
   try {
-    const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001';
-    const response = await fetch(`${backendUrl}/api/stocks/${symbol}`);
-    if (!response.ok) {
-      if (response.status === 404 || response.status === 500) {
-        return null;
-      }
-      throw new Error(`Server error: ${response.status}`);
-    }
-    const data = await response.json();
-    return data;
+    return await apiFetch(`/api/stocks/${encodeURIComponent(symbol)}`);
   } catch (error) {
+    if (error instanceof ApiError && (error.status === 404 || error.status === 500)) return null;
     console.error(`Failed to fetch stock ${symbol}:`, error);
     return null;
   }
@@ -42,21 +35,17 @@ export const fetchLiveStock = async (symbol) => {
 
 export const fetchStockCandles = async (symbol, resolution = 'D', from, to) => {
   try {
-    const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001';
-    
     // Default to last 30 days if from/to not provided
     if (!to) to = Math.floor(Date.now() / 1000);
     if (!from) from = to - (30 * 24 * 60 * 60);
 
-    const response = await fetch(`${backendUrl}/api/stocks/${symbol}/candles?resolution=${resolution}&from=${from}&to=${to}`);
-    if (!response.ok) {
-      if (response.status === 404 || response.status === 500) {
-        return null;
-      }
-      throw new Error(`Server error: ${response.status}`);
-    }
-    const data = await response.json();
-    
+    const query = new URLSearchParams({ resolution, from: String(from), to: String(to) });
+    const data = await apiFetch(`/api/stocks/${encodeURIComponent(symbol)}/candles?${query}`).catch((error) => {
+      if (error instanceof ApiError && (error.status === 404 || error.status === 500)) return null;
+      throw error;
+    });
+    if (!data) return null;
+
     if (data.s === 'ok' && data.t && data.c) {
       // Convert Finnhub format to lightweight-charts format
       const formattedData = data.t.map((timestamp, index) => ({
