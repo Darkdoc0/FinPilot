@@ -1,94 +1,110 @@
-import React from 'react';
+import { useEffect, useState } from 'react';
+import AnimatedNumber from './ui/AnimatedNumber';
+import { useToast } from './ui/Toast';
+import { formatINR } from './ui/hooks';
+
+const RING = 'M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831';
 
 function Plan({ profile }) {
+  const toast = useToast();
   const income = Number(profile?.income) || 30000;
-  const essential = Number(profile?.essentialExpenses) || (income * 0.5);
-  
-  // Rule-of-thumb allocations based on user inputs
+  const essential = Number(profile?.essentialExpenses) || income * 0.5;
   const savingsTarget = income * 0.2;
   const wantsTarget = Math.max(0, income - essential - savingsTarget);
-  
-  const essentialPercent = ((essential / income) * 100).toFixed(1);
-  const wantsPercent = ((wantsTarget / income) * 100).toFixed(1);
-  const savingsPercent = ((savingsTarget / income) * 100).toFixed(1);
 
-  // SVG circle dasharray computation (total length = 100)
-  const essentialDash = essentialPercent;
-  const wantsDash = wantsPercent;
-  const savingsDash = savingsPercent;
+  const pct = (v) => (income > 0 ? Math.min(100, (v / income) * 100) : 0);
+  const rows = [
+    { key: 'needs', label: 'Essential needs', desc: 'Fixed expenses (rent, bills)', value: essential, color: 'var(--cat-needs)' },
+    { key: 'wants', label: 'Wants & lifestyle', desc: 'Variable (dining, shopping)', value: wantsTarget, color: 'var(--cat-wants)' },
+    {
+      key: 'save',
+      label: 'Savings & invest',
+      desc: profile?.goals?.length > 0 ? profile.goals.join(', ') : 'Wealth building',
+      value: savingsTarget,
+      color: 'var(--cat-save)',
+    },
+  ].map((r) => ({ ...r, percent: pct(r.value) }));
 
-  // Offsets for the circular graph
-  const wantsOffset = -essentialDash;
-  const savingsOffset = wantsOffset - wantsDash;
+  // Animate the donut from empty on mount
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setDrawn(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  let offset = 0;
+  const segments = rows.map((r) => {
+    const seg = { ...r, dash: drawn ? r.percent : 0, offset: drawn ? -offset : 0 };
+    offset += r.percent;
+    return seg;
+  });
 
   return (
-    <div className="animate-fade-in" style={{ paddingBottom: '20px' }}>
-      <header className="flex justify-between items-center mb-6">
-        <h1 style={{ fontSize: '1.75rem', fontWeight: '900', letterSpacing: '-0.05em', margin: 0, color: 'var(--color-text)' }}>Allocation Plan</h1>
-        <span style={{ color: '#3b82f6', fontWeight: '700', fontSize: '0.9rem', cursor: 'pointer' }} onClick={() => alert("Manage settings coming soon")}>Manage &gt;</span>
+    <div className="stagger" style={{ paddingBottom: 20 }}>
+      <header className="page-header flex justify-between items-center">
+        <div>
+          <h1 className="page-title">Allocation plan</h1>
+          <p className="page-subtitle">How your income is split each month.</p>
+        </div>
       </header>
 
-      <div style={{ background: '#111827', borderRadius: '1.5rem', padding: '1.5rem', color: 'white', marginBottom: '2rem', boxShadow: '0 10px 25px rgba(17, 24, 39, 0.2)', display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
-        <div style={{ position: 'relative', width: '80px', height: '80px', flexShrink: 0 }}>
-          <svg viewBox="0 0 36 36" style={{ width: '100%', height: '100%', transform: 'rotate(-90deg)' }}>
-            <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#374151" strokeWidth="4" />
-            
-            {/* Essential */}
-            <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#f43f5e" strokeWidth="4" strokeDasharray={`${essentialDash}, 100`} />
-            
-            {/* Wants */}
-            <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#3b82f6" strokeWidth="4" strokeDasharray={`${wantsDash}, 100`} strokeDashoffset={wantsOffset} />
-            
-            {/* Savings */}
-            <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#10b981" strokeWidth="4" strokeDasharray={`${savingsDash}, 100`} strokeDashoffset={savingsOffset} />
+      <section className="hero-card mb-6 flex items-center gap-4">
+        <div className="donut">
+          <svg viewBox="0 0 36 36" aria-hidden="true">
+            <path d={RING} fill="none" stroke="var(--hero-border)" strokeWidth="3.6" />
+            {segments.map((s) => (
+              <path
+                key={s.key}
+                className="donut-seg"
+                d={RING}
+                fill="none"
+                stroke={s.color}
+                strokeWidth="3.6"
+                strokeDasharray={`${s.dash} 100`}
+                strokeDashoffset={s.offset}
+              />
+            ))}
           </svg>
+          <div className="donut-center">
+            <span style={{ fontSize: '1.05rem', fontWeight: 900 }}>{Math.round(rows[2].percent)}%</span>
+            <span className="hero-muted" style={{ fontSize: '0.6rem', fontWeight: 600 }}>saved</span>
+          </div>
         </div>
         <div>
-          <div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', fontWeight: '600', marginBottom: '0.25rem' }}>Monthly Income</div>
-          <div style={{ fontSize: '1.75rem', fontWeight: '900', color: 'white', letterSpacing: '-0.02em' }}>₹{income.toLocaleString()}</div>
+          <div className="hero-muted text-sm font-semibold mb-1">Monthly income</div>
+          <div className="hero-amount" style={{ fontSize: '2rem' }}>
+            <AnimatedNumber value={income} format={(n) => formatINR(n)} />
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div className="flex-col gap-4">
-        <div className="flex items-center gap-4 py-3" style={{ borderBottom: '1px solid var(--color-border)' }}>
-          <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#f43f5e' }}></div>
-          <div className="flex-grow">
-            <h4 className="m-0" style={{ fontSize: '1.05rem', fontWeight: '800', color: 'var(--color-text)' }}>Essential Needs</h4>
-            <p className="m-0 text-muted" style={{ fontSize: '0.85rem' }}>Fixed Expenses (Rent, Bills)</p>
+      <section className="card mb-6" style={{ padding: '0.25rem 1.25rem' }}>
+        {rows.map((r, i) => (
+          <div key={r.key} className="alloc-row">
+            <span className="alloc-dot" style={{ background: r.color, color: r.color }} />
+            <div className="flex-1">
+              <div className="flex justify-between items-center mb-1">
+                <h4 className="m-0" style={{ fontSize: '1rem' }}>{r.label}</h4>
+                <span className="font-bold tabular">{formatINR(r.value)}</span>
+              </div>
+              <div className="flex justify-between items-center mb-2">
+                <span className="text-muted text-sm truncate">{r.desc}</span>
+                <span className="text-muted text-sm tabular">{r.percent.toFixed(1)}%</span>
+              </div>
+              <div className="progress progress-sm">
+                <div
+                  className="progress-fill"
+                  style={{ width: drawn ? `${r.percent}%` : 0, background: r.color, transitionDelay: `${150 + i * 120}ms` }}
+                />
+              </div>
+            </div>
           </div>
-          <div className="text-right">
-            <div style={{ fontSize: '1.05rem', fontWeight: '800', color: 'var(--color-text)' }}>₹{essential.toLocaleString()}</div>
-            <div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>{essentialPercent}%</div>
-          </div>
-        </div>
+        ))}
+      </section>
 
-        <div className="flex items-center gap-4 py-3" style={{ borderBottom: '1px solid var(--color-border)' }}>
-          <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#3b82f6' }}></div>
-          <div className="flex-grow">
-            <h4 className="m-0" style={{ fontSize: '1.05rem', fontWeight: '800', color: 'var(--color-text)' }}>Wants & Lifestyle</h4>
-            <p className="m-0 text-muted" style={{ fontSize: '0.85rem' }}>Variable (Dining, Shopping)</p>
-          </div>
-          <div className="text-right">
-            <div style={{ fontSize: '1.05rem', fontWeight: '800', color: 'var(--color-text)' }}>₹{wantsTarget.toLocaleString()}</div>
-            <div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>{wantsPercent}%</div>
-          </div>
-        </div>
-        
-        <div className="flex items-center gap-4 py-3">
-          <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#10b981' }}></div>
-          <div className="flex-grow">
-            <h4 className="m-0" style={{ fontSize: '1.05rem', fontWeight: '800', color: 'var(--color-text)' }}>Savings & Invest</h4>
-            <p className="m-0 text-muted" style={{ fontSize: '0.85rem' }}>{profile?.goals?.length > 0 ? profile.goals.join(', ') : 'Wealth Building'}</p>
-          </div>
-          <div className="text-right">
-            <div style={{ fontSize: '1.05rem', fontWeight: '800', color: 'var(--color-text)' }}>₹{savingsTarget.toLocaleString()}</div>
-            <div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>{savingsPercent}%</div>
-          </div>
-        </div>
-      </div>
-      
-      <button className="btn-primary mt-6" style={{ backgroundColor: '#111827' }} onClick={() => alert("AI Allocation Optimization triggered! (Coming soon)")}>
-        Optimize Allocation
+      <button className="btn-primary btn-block" onClick={() => toast('Allocation optimisation is coming soon', 'info')}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" /></svg>
+        Optimise allocation
       </button>
     </div>
   );

@@ -1,48 +1,52 @@
-import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import Invest from './Invest';
 
-// Mock storage to avoid actual localStorage interactions in tests
 vi.mock('../utils/storage', () => ({
   getWatchlist: vi.fn(() => []),
   saveWatchlist: vi.fn(),
   getPortfolio: vi.fn(() => ({ cash: 100000, holdings: {} })),
   savePortfolio: vi.fn(),
 }));
+vi.mock('../utils/marketApi', () => ({
+  fetchLiveCrypto: vi.fn(async () => []),
+  fetchLiveStock: vi.fn(async () => null),
+  fetchStockCandles: vi.fn(async () => null),
+}));
 
-window.prompt = vi.fn();
-window.alert = vi.fn();
+describe('Invest', () => {
+  beforeEach(() => vi.clearAllMocks());
 
-describe('Invest Component', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+  it('renders the paper portfolio and market overview', async () => {
+    render(<Invest />);
+    expect(screen.getByText('Market overview')).toBeInTheDocument();
+    expect(screen.getByText('NIFTY 50')).toBeInTheDocument();
+    expect(screen.getByText('S&P 500')).toBeInTheDocument();
+    expect(screen.getByText('₹1,00,000', { selector: '.hero-amount span' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText('Reliance Industries · Energy')).toBeInTheDocument());
   });
 
-  it('renders market indices', () => {
+  it('adds an asset to the watchlist', async () => {
     render(<Invest />);
-    expect(screen.getByText('Market Overview')).toBeInTheDocument();
-    expect(screen.getByText('NIFTY50')).toBeInTheDocument();
-    expect(screen.getByText('SP500')).toBeInTheDocument();
+    await waitFor(() => screen.getByText('HDFCBANK'));
+    fireEvent.click(screen.getByText('HDFCBANK'));
+    fireEvent.click(await screen.findByLabelText('Add to watchlist'));
+    expect(screen.getByText('Watchlist')).toBeInTheDocument();
   });
 
-  it('renders featured assets', () => {
+  it('buys units through the trade sheet', async () => {
     render(<Invest />);
-    expect(screen.getByText('Featured Assets')).toBeInTheDocument();
-    expect(screen.getByText('Reliance Industries')).toBeInTheDocument();
+    await waitFor(() => screen.getByText('HDFCBANK'));
+    fireEvent.click(screen.getByText('HDFCBANK'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Buy' }));
+    fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '2' } });
+    fireEvent.click(screen.getByText(/Confirm buy/));
+    expect(screen.getByText('Your holdings')).toBeInTheDocument();
   });
 
-  it('adds an asset to the watchlist on click', () => {
-    render(<Invest />);
-    
-    const watchButtons = screen.getAllByText('Watch');
-    expect(watchButtons.length).toBeGreaterThan(0);
-    
-    // Click the first watch button
-    fireEvent.click(watchButtons[0]);
-    
-    // The button should now say "Unwatch"
-    expect(screen.getByText('Your Watchlist')).toBeInTheDocument();
-    expect(screen.getAllByText('Unwatch').length).toBe(1);
+  it('never suggests securities based on the risk profile', async () => {
+    render(<Invest profile={{ riskProfile: 'aggressive' }} />);
+    await waitFor(() => screen.getByText('Explore & practise'));
+    expect(screen.queryByText(/suggest|recommended for/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/does not recommend buying, selling or holding/)).toBeInTheDocument();
   });
 });

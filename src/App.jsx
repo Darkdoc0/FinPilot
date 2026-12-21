@@ -3,6 +3,7 @@ import './index.css';
 import Onboarding from './components/Onboarding';
 import Layout from './components/Layout';
 import FinPilotAI from './components/FinPilotAI';
+import { ToastProvider } from './components/ui/Toast';
 import { loadProfile, saveProfile } from './utils/storage';
 
 function App() {
@@ -14,6 +15,8 @@ function App() {
     if (saved) {
       setProfile(saved);
       document.documentElement.setAttribute('data-theme', saved.theme || 'light');
+    } else {
+      document.documentElement.setAttribute('data-theme', 'dark');
     }
     setIsLoaded(true);
   }, []);
@@ -24,24 +27,29 @@ function App() {
     document.documentElement.setAttribute('data-theme', data.theme);
   };
 
+  const handleProfileUpdate = (data) => {
+    saveProfile(data);
+    setProfile(data);
+  };
+
   if (!isLoaded) return null;
 
-  if (!profile) {
-    return (
-      <div className="app-container animate-fade-in">
-        <div className="top-bar justify-center mb-6">
-          <h1 className="logo-text text-center"><span className="logo-fin">Fin</span><span className="logo-pilot">Pilot</span></h1>
-        </div>
-        <Onboarding onComplete={handleOnboardingComplete} />
-      </div>
-    );
-  }
-
   return (
-    <>
-      <Layout profile={profile} />
-      <FinPilotAI profile={profile} />
-    </>
+    <ToastProvider>
+      {!profile ? (
+        <div className="app-container" style={{ paddingBottom: '1.25rem' }}>
+          <div className="top-bar justify-center animate-fade-in">
+            <h1 className="logo-text"><span className="logo-fin">Fin</span><span className="logo-pilot">Pilot</span></h1>
+          </div>
+          <Onboarding onComplete={handleOnboardingComplete} />
+        </div>
+      ) : (
+        <>
+          <Layout profile={profile} onProfileUpdate={handleProfileUpdate} />
+          <FinPilotAI profile={profile} />
+        </>
+      )}
+    </ToastProvider>
   );
 }
 

@@ -1,80 +1,93 @@
-import React from 'react';
+const svgProps = {
+  width: 22,
+  height: 22,
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+};
+
+const TABS = [
+  {
+    id: 'home',
+    label: 'Home',
+    icon: (active) => (
+      <svg {...svgProps} strokeWidth={active ? 2.4 : 2}>
+        <path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H4.5A1.5 1.5 0 0 1 3 20z" fill={active ? 'currentColor' : 'none'} fillOpacity={active ? 0.18 : 0} />
+      </svg>
+    ),
+  },
+  {
+    id: 'transactions',
+    label: 'Transactions',
+    icon: (active) => (
+      <svg {...svgProps} strokeWidth={active ? 2.4 : 2}>
+        <path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" />
+      </svg>
+    ),
+  },
+  {
+    id: 'plan',
+    label: 'Plan',
+    icon: (active) => (
+      <svg {...svgProps} strokeWidth={active ? 2.4 : 2}>
+        <path d="M21.2 15.9A10 10 0 1 1 8 2.8" />
+        <path d="M22 12A10 10 0 0 0 12 2v10z" fill={active ? 'currentColor' : 'none'} fillOpacity={active ? 0.3 : 0} />
+      </svg>
+    ),
+  },
+  {
+    id: 'invest',
+    label: 'Invest',
+    icon: (active) => (
+      <svg {...svgProps} strokeWidth={active ? 2.4 : 2}>
+        <path d="M3 17l6-6 4 4 8-8" />
+        <path d="M15 7h6v6" />
+      </svg>
+    ),
+  },
+  {
+    id: 'goals',
+    label: 'Goals',
+    icon: (active) => (
+      <svg {...svgProps} strokeWidth={active ? 2.4 : 2}>
+        <circle cx="12" cy="12" r="9" />
+        <circle cx="12" cy="12" r="5" />
+        <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+      </svg>
+    ),
+  },
+];
+
+export const TAB_ORDER = TABS.map((t) => t.id);
 
 function BottomNav({ currentTab, onTabChange }) {
-  const tabs = [
-    { 
-      id: 'home', 
-      label: 'Home', 
-      icon: (active) => (
-        <svg width="24" height="24" viewBox="0 0 24 24" fill={active ? "currentColor" : "none"} stroke="currentColor" strokeWidth={active ? "0" : "2"} strokeLinecap="round" strokeLinejoin="round">
-          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-          <polyline points="9 22 9 12 15 12 15 22"></polyline>
-        </svg>
-      )
-    },
-    { 
-      id: 'transactions', 
-      label: 'Transactions', 
-      icon: (active) => (
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? "2.5" : "2"} strokeLinecap="round" strokeLinejoin="round">
-          <line x1="8" y1="6" x2="21" y2="6"></line>
-          <line x1="8" y1="12" x2="21" y2="12"></line>
-          <line x1="8" y1="18" x2="21" y2="18"></line>
-          <line x1="3" y1="6" x2="3.01" y2="6"></line>
-          <line x1="3" y1="12" x2="3.01" y2="12"></line>
-          <line x1="3" y1="18" x2="3.01" y2="18"></line>
-        </svg>
-      )
-    },
-    { 
-      id: 'plan', 
-      label: 'Plan', 
-      icon: (active) => (
-        <svg width="24" height="24" viewBox="0 0 24 24" fill={active ? "currentColor" : "none"} stroke="currentColor" strokeWidth={active ? "0" : "2"} strokeLinecap="round" strokeLinejoin="round">
-          <path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path>
-          <path d="M22 12A10 10 0 0 0 12 2v10z"></path>
-        </svg>
-      )
-    },
-    { 
-      id: 'invest', 
-      label: 'Invest', 
-      icon: (active) => (
-        <svg width="24" height="24" viewBox="0 0 24 24" fill={active ? "currentColor" : "none"} stroke="currentColor" strokeWidth={active ? "0" : "2"} strokeLinecap="round" strokeLinejoin="round">
-          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
-        </svg>
-      )
-    },
-    { 
-      id: 'goals', 
-      label: 'Goals', 
-      icon: (active) => (
-        <svg width="24" height="24" viewBox="0 0 24 24" fill={active ? "currentColor" : "none"} stroke="currentColor" strokeWidth={active ? "0" : "2"} strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="12" r="10"></circle>
-          <circle cx="12" cy="12" r="6"></circle>
-          <circle cx="12" cy="12" r="2"></circle>
-        </svg>
-      )
-    },
-  ];
+  const activeIndex = TAB_ORDER.indexOf(currentTab);
 
   return (
-    <nav className="bottom-nav">
-      {tabs.map(tab => {
-        const isActive = currentTab === tab.id;
-        return (
-          <button
-            key={tab.id}
-            className={`nav-btn ${isActive ? 'active' : ''}`}
-            onClick={() => onTabChange(tab.id)}
-          >
-            <span className="icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '2px', color: isActive ? 'var(--color-primary)' : 'var(--color-text-muted)' }}>
-              {tab.icon(isActive)}
-            </span>
-            <span className="label" style={{ fontWeight: isActive ? '700' : '500', color: isActive ? 'var(--color-primary)' : 'var(--color-text-muted)' }}>{tab.label}</span>
-          </button>
-        );
-      })}
+    <nav
+      className={`bottom-nav ${activeIndex === -1 ? 'no-active' : ''}`}
+      style={{ '--index': Math.max(0, activeIndex), '--count': TABS.length }}
+      aria-label="Main navigation"
+    >
+      <div className="bottom-nav-inner">
+        <span className="nav-indicator" aria-hidden="true" />
+        {TABS.map((tab) => {
+          const isActive = currentTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              className={`nav-btn ${isActive ? 'active' : ''}`}
+              onClick={() => onTabChange(tab.id)}
+              aria-current={isActive ? 'page' : undefined}
+            >
+              <span className="icon">{tab.icon(isActive)}</span>
+              <span className="label">{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
     </nav>
   );
 }

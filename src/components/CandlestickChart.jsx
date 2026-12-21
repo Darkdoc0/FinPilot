@@ -1,58 +1,48 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { createChart, ColorType, CandlestickSeries } from 'lightweight-charts';
 
-export const CandlestickChart = ({ data, colors = {} }) => {
-  const chartContainerRef = useRef();
+const cssVar = (name, fallback) =>
+  getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+
+export const CandlestickChart = ({ data, height = 260 }) => {
+  const containerRef = useRef(null);
 
   useEffect(() => {
-    if (!chartContainerRef.current || !data || data.length === 0) return;
+    const el = containerRef.current;
+    if (!el || !data || data.length === 0) return undefined;
 
-    const handleResize = () => {
-      chart.applyOptions({ width: chartContainerRef.current.clientWidth });
-    };
+    const textColor = cssVar('--color-text-muted', '#9ca3af');
+    const gridColor = cssVar('--color-border', 'rgba(255,255,255,0.06)');
+    const upColor = cssVar('--color-success', '#10b981');
+    const downColor = cssVar('--color-danger', '#ef4444');
 
-    const {
-      backgroundColor = 'transparent',
-      textColor = '#9ca3af',
-      upColor = '#10b981',
-      downColor = '#ef4444',
-    } = colors;
-
-    const chart = createChart(chartContainerRef.current, {
-      layout: {
-        background: { type: ColorType.Solid, color: backgroundColor },
-        textColor,
-      },
-      grid: {
-        vertLines: { color: 'rgba(255,255,255,0.05)' },
-        horzLines: { color: 'rgba(255,255,255,0.05)' },
-      },
-      width: chartContainerRef.current.clientWidth,
-      height: 300,
-      timeScale: {
-        timeVisible: true,
-        secondsVisible: false,
-      },
+    const chart = createChart(el, {
+      layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor, fontFamily: 'Inter, system-ui, sans-serif' },
+      grid: { vertLines: { color: gridColor }, horzLines: { color: gridColor } },
+      rightPriceScale: { borderVisible: false },
+      timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false },
+      width: el.clientWidth,
+      height,
     });
 
-    const candlestickSeries = chart.addSeries(CandlestickSeries, {
+    const series = chart.addSeries(CandlestickSeries, {
       upColor,
       downColor,
       borderVisible: false,
       wickUpColor: upColor,
       wickDownColor: downColor,
     });
-
-    candlestickSeries.setData(data);
+    series.setData(data);
     chart.timeScale().fitContent();
 
-    window.addEventListener('resize', handleResize);
+    const ro = new ResizeObserver(([entry]) => chart.applyOptions({ width: entry.contentRect.width }));
+    ro.observe(el);
 
     return () => {
-      window.removeEventListener('resize', handleResize);
+      ro.disconnect();
       chart.remove();
     };
-  }, [data, colors]);
+  }, [data, height]);
 
-  return <div ref={chartContainerRef} style={{ width: '100%', height: '300px' }} />;
+  return <div ref={containerRef} className="animate-fade-in" style={{ width: '100%', height }} />;
 };

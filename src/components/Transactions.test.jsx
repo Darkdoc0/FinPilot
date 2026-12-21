@@ -1,27 +1,44 @@
-import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import Transactions from './Transactions';
 
-describe('Transactions Component', () => {
-  it('renders all transactions by default', () => {
-    render(<Transactions />);
-    expect(screen.getByText('Grocery Store')).toBeInTheDocument();
-    expect(screen.getByText('Salary')).toBeInTheDocument();
+vi.mock('../utils/cloudSync', () => ({ syncToCloud: vi.fn() }));
+
+const addTx = (type, amount, description) => {
+  fireEvent.click(screen.getByText('+ Add'));
+  fireEvent.click(screen.getByRole('button', { name: type }));
+  fireEvent.change(screen.getByPlaceholderText('0'), { target: { value: amount } });
+  fireEvent.change(screen.getByLabelText('Description'), { target: { value: description } });
+  fireEvent.click(screen.getByText('Save transaction'));
+};
+
+describe('Transactions', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('seeds an initial balance from income', () => {
+    render(<Transactions profile={{ income: 40000 }} />);
+    expect(screen.getByText('Initial Balance')).toBeInTheDocument();
   });
 
-  it('filters by income', () => {
-    render(<Transactions />);
-    const incomeBtn = screen.getByText('Income');
-    fireEvent.click(incomeBtn);
+  it('adds an expense and filters by type', () => {
+    render(<Transactions profile={{ income: 40000 }} />);
+    addTx('Expense', '250', 'Grocery Store');
+    expect(screen.getByText('Grocery Store')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Income' }));
     expect(screen.queryByText('Grocery Store')).not.toBeInTheDocument();
-    expect(screen.getByText('Salary')).toBeInTheDocument();
+    expect(screen.getByText('Initial Balance')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Expense' }));
+    expect(screen.getByText('Grocery Store')).toBeInTheDocument();
+    expect(screen.queryByText('Initial Balance')).not.toBeInTheDocument();
   });
 
-  it('filters by expense', () => {
-    render(<Transactions />);
-    const expenseBtn = screen.getByText('Expense');
-    fireEvent.click(expenseBtn);
-    expect(screen.getByText('Grocery Store')).toBeInTheDocument();
-    expect(screen.queryByText('Salary')).not.toBeInTheDocument();
+  it('deletes a transaction', () => {
+    vi.useFakeTimers();
+    render(<Transactions profile={{ income: 40000 }} />);
+    fireEvent.click(screen.getByLabelText('Delete Initial Balance'));
+    act(() => vi.advanceTimersByTime(400));
+    expect(screen.queryByText('Initial Balance')).not.toBeInTheDocument();
+    vi.useRealTimers();
   });
 });

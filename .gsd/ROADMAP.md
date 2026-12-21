@@ -1,69 +1,94 @@
-
 # ROADMAP.md
 
-> **Current Phase**: 3
-> **Milestone**: v1.0
-
-## Must-Haves (from SPEC)
-- [x] Complete budgeting experience (Home, Transactions, Plan)
-- [x] Goals tracking & safe-to-spend / investable-surplus calculations
-- [x] Market dashboards, asset metrics, and watchlists
-- [x] Paper investing simulation
-- [x] Educational AI assistant with disclaimers
-- [x] Installable React PWA with 4 themes and smooth animations
-
-## Phases
-
-### Phase 1: Foundation & Onboarding
-**Status**: ✅ Complete
-**Objective**: Setup React PWA, offline shell, routing, theming system, and the 8-step onboarding flow.
-
-### Phase 2: Budgeting & Planning Engine
-**Status**: ✅ Complete
-**Objective**: Implement "Plan" calculations (Income - Bills - Goals = Flexible), "Home" dashboard, and "Transactions" history with basic filters and CSV import.
-
-### Phase 3: Market Intelligence & Watchlists
-**Status**: ✅ Complete
-**Objective**: Build the "Invest" market overview, asset discovery with metrics, and multi-asset watchlists using seeded/delayed data.
-
-### Phase 4: Paper Portfolio & Goals
-**Status**: ✅ Complete
-**Objective**: Implement virtual buy/sell execution, portfolio tracking, and link financial goals to the simulated plans.
-
-### Phase 5: FinPilot AI & Polish
-**Status**: ✅ Complete
-**Objective**: Integrate the AI explanation service, build out settings/profile, add local notifications, ensure offline capability, and finalize UI polish.
+> **Current Milestone**: v3.0 — Money Copilot SaaS
+> **Current Phase**: 10 (Compliance & Security Hardening)
 
 ---
 
-## Milestone: v2.0 (Advanced Cloud & AI)
+## Milestones v1.0 & v2.0 — ✅ Complete (Phases 1–8)
+Foundation, budgeting, market data, paper portfolio, Gemini AI, Firebase sync. See git history.
 
-### Phase 6: Live Market Data
-**Status**: ✅ Complete
-**Objective**: Integrate real-time market data APIs.
-- [x] Integrate CoinGecko for live Cryptocurrency prices (No Auth)
-- [x] Integrate Finnhub for live Stock/ETF prices (API Key required)
-- [x] Build UI settings for API key management in Invest tab
-- [x] Merge live data seamlessly into virtual portfolio tracking
+Phase 9 (Setu AA) is **superseded**: AA requires a regulated partner. Statement/CAS uploads come
+first (Phase 14); AA moves to Later.
 
-### Phase 7: Backend Auth & Cloud Sync
-**Status**: ✅ Complete
-**Objective**: Setup Firebase authentication and Firestore database to persist data securely across devices.
-- [x] Initialize Firebase services and create `cloudSync` bridge
-- [x] Update Profile component to handle Google Auth
-- [x] Implement real-time or manual sync buttons
+---
 
-### Phase 8: Dynamic AI Brain (Gemini)
-**Status**: ✅ Complete
-**Objective**: Hook the FinPilot AI assistant into the real Gemini API to provide dynamic, hyper-personalized financial advice based on the user's live profile and data.
-- [x] Integrate `@google/genai` SDK and Interactions API
-- [x] Build API key input UI in chat bubble
-- [x] Construct dynamic system prompts using profile context
+## Milestone v3.0 — Money Copilot SaaS
 
-### Phase 9: Indian Bank Integration (Setu)
-**Status**: Pending
-**Objective**: Replace Plaid with Setu Account Aggregator for Indian banks.
-- [ ] Remove Plaid components
-- [ ] Integrate Setu frontend SDK
-- [ ] Build backend endpoints for Setu Consent and Data fetching
-- [ ] Parse FIP data into FinPilot format
+Two tracks run in parallel. **Track A** is code. **Track B** is validation and business work
+(done by the founder) and gates the paid launch.
+
+### Track A — Product
+
+#### Phase 10: Compliance & Security Hardening
+**Status**: 🔄 In progress
+**Objective**: Remove everything that crosses the SEBI line and close the open security holes.
+- [x] Remove risk-profile → stock suggestions from Invest; neutral "Explore" list + disclaimers
+- [x] AI guardrails: educator role, refuse buy/sell/which-fund, profile passed as sanitised data
+- [x] Server: CORS allowlist, rate limiting, body/message size caps, no internal errors leaked
+- [x] Goals storage moved into `storage.js` and synced to cloud
+- [x] AI red-team test set (prompts that must be refused) — `server/redteam/`
+- [x] Run `npm run redteam` and review answers — compliance PASS; IRR maths wrong (see server/redteam/results-2026-12.md)
+- [x] Fix AI maths: calculators in `server/lib/finance.js` exposed as Gemini tools; re-run all 21 checks PASS
+- [ ] Set `ALLOWED_ORIGINS` to the production front-end URL on the deployed server
+
+#### Phase 11: Platform Foundation
+**Objective**: Make it a real multi-device SaaS backend.
+- [ ] Verify Firebase ID tokens on every API call; per-user rate limits
+- [ ] Firestore as source of truth (local cache for offline); conflict-safe sync via timestamps
+- [ ] Legal pages: Privacy (DPDP), Terms, disclaimers, grievance contact; consent at onboarding
+- [ ] Account deletion + data export
+- [ ] Error boundary, Sentry, product analytics (PostHog), CI (lint + test + build)
+- [ ] Edit profile after onboarding
+
+#### Phase 12: Salary Day Autopilot ⭐
+**Objective**: The daily habit loop.
+- [ ] Salary setup (amount, pay day, variable-income flag)
+- [ ] Recurring bills/EMIs/subscriptions + credit-card due dates
+- [ ] Month plan generated on salary day: reserve bills → fund goals → safe-to-spend
+- [ ] Daily safe-to-spend from actual transactions; pace vs plan
+- [ ] Reminders (web push / local notifications) for dues and overspend
+- [ ] Statement import (CSV/PDF) with auto-categorisation
+
+#### Phase 13: Second Opinion v1 ⭐
+**Objective**: The differentiator.
+- [ ] Deterministic calculators: policy IRR, loan/BNPL effective APR, card minimum-due cost
+- [ ] Gemini extraction of terms from pasted text / uploaded PDF → calculator inputs (user confirms)
+- [ ] Red-flag checker for "guaranteed return" / scam messages
+- [ ] Shareable result card (no personal data)
+- [ ] Every output factual + disclaimer; legal review of wording
+
+#### Phase 14: Wealth Visibility
+- [ ] CAS (CAMS/KFintech) PDF import → mutual fund holdings
+- [ ] Manual assets: EPF, FD, gold, property, policies → net worth
+- [ ] Portfolio X-ray: allocation, expense ratio, overlap, XIRR vs user's own target
+- [ ] Paper trading kept as "Learn" mode
+
+#### Phase 15: Monetisation & Launch
+- [ ] Plans: Free / Pro (₹99–149/mo, ₹999/yr) / Family (₹1,499/yr); Razorpay Subscriptions
+- [ ] Feature gating + "How we make money" pledge page
+- [ ] PWA icons, code splitting, Play Store via TWA
+- [ ] Landing page + referral loop from Second Opinion shares
+
+#### Later (post-launch)
+- Freelancer mode (income smoothing, 44ADA, advance tax) · Tax copilot (old vs new regime, 80C/80D)
+- Family/household budgets · Account Aggregator via regulated partner
+- B2B: employer wellness, white-label for SEBI-registered advisers · RIA referral marketplace
+
+### Track B — Validation & Business (founder)
+- [ ] **Week 1–2**: 20 user interviews ("last financial product you regret")
+- [ ] **Week 2**: Landing page test — Autopilot vs Second Opinion messaging, waitlist
+- [ ] **Week 2–5**: Concierge Second Opinion for 50 people over WhatsApp
+- [ ] **Week 4**: Lawyer review of compliance boundaries + Second Opinion wording
+- [ ] **Week 6**: Company setup, GST, Razorpay account, privacy/grievance contacts
+- [ ] **Week 8–10**: Private beta (100 users) → paid launch decision
+
+## Indicative timeline
+| Weeks | Track A | Track B |
+|---|---|---|
+| 1 | Phase 10 | Interviews |
+| 2–3 | Phase 11 | Landing page, concierge starts |
+| 4–6 | Phase 12 | Lawyer review |
+| 6–8 | Phase 13 | Company + payments setup |
+| 8–10 | Phase 14 + beta | Private beta |
+| 10–12 | Phase 15 | Paid launch |

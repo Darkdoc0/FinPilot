@@ -100,3 +100,26 @@ export const saveTransactions = (transactions) => {
     return false;
   }
 };
+
+const GOALS_KEY = 'finpilot_goals';
+
+export const getGoals = () => {
+  try {
+    const data = localStorage.getItem(GOALS_KEY);
+    return data ? JSON.parse(data) : [];
+  } catch (error) {
+    console.error("Error loading goals", error);
+    return [];
+  }
+};
+
+export const saveGoals = (goals) => {
+  try {
+    localStorage.setItem(GOALS_KEY, JSON.stringify(goals));
+    syncToCloud();
+    return true;
+  } catch (error) {
+    console.error("Error saving goals", error);
+    return false;
+  }
+};

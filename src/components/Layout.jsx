@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import BottomNav from './BottomNav';
+import { useState } from 'react';
+import BottomNav, { TAB_ORDER } from './BottomNav';
 import Home from './Home';
 import Plan from './Plan';
 import Transactions from './Transactions';
@@ -7,52 +7,62 @@ import Invest from './Invest';
 import Goals from './Goals';
 import Profile from './Profile';
 
-function Layout({ profile }) {
+// Profile sits "after" the nav tabs for transition direction purposes.
+const tabIndex = (id) => {
+  const i = TAB_ORDER.indexOf(id);
+  return i === -1 ? TAB_ORDER.length : i;
+};
+
+function Layout({ profile, onProfileUpdate }) {
   const [currentTab, setCurrentTab] = useState('home');
+  const [direction, setDirection] = useState('');
+
+  const changeTab = (next) => {
+    if (next === currentTab) return;
+    setDirection(tabIndex(next) > tabIndex(currentTab) ? 'from-right' : 'from-left');
+    setCurrentTab(next);
+    window.scrollTo?.(0, 0);
+  };
 
   const renderTab = () => {
     switch (currentTab) {
-      case 'home':
-        return <Home profile={profile} onTabChange={setCurrentTab} />;
       case 'transactions':
         return <Transactions profile={profile} />;
       case 'plan':
-        return <Plan profile={profile} onTabChange={setCurrentTab} />;
+        return <Plan profile={profile} onTabChange={changeTab} />;
       case 'invest':
-        return <Invest profile={profile} />;
+        return <Invest />;
       case 'goals':
         return <Goals profile={profile} />;
       case 'profile':
-        return <Profile profile={profile} />;
+        return <Profile profile={profile} onProfileUpdate={onProfileUpdate} />;
+      case 'home':
       default:
-        return <Home profile={profile} />;
+        return <Home profile={profile} onTabChange={changeTab} />;
     }
   };
 
   return (
-    <div className="app-container animate-fade-in">
-      <header className="top-bar">
+    <div className="app-container">
+      <header className="top-bar animate-fade-in">
         <h1 className="logo-text"><span className="logo-fin">Fin</span><span className="logo-pilot">Pilot</span></h1>
-        <div 
-          className="avatar-circle" 
-          onClick={() => setCurrentTab('profile')} 
-          style={{ cursor: 'pointer' }}
-          title="Profile Settings"
+        <button
+          className={`avatar-circle ${currentTab === 'profile' ? 'is-active' : ''}`}
+          onClick={() => changeTab('profile')}
+          title="Profile settings"
+          aria-label="Open profile settings"
         >
           {profile?.name ? (
-            <span style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>{profile.name.charAt(0).toUpperCase()}</span>
+            profile.name.charAt(0).toUpperCase()
           ) : (
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M12 12C14.7614 12 17 9.76142 17 7C17 4.23858 14.7614 2 12 2C9.23858 2 7 4.23858 7 7C7 9.76142 9.23858 12 12 12Z" fill="currentColor"/>
-              <path d="M20.59 22C20.59 18.13 16.74 15 12 15C7.25997 15 3.40997 18.13 3.40997 22" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="12" cy="7" r="4.5" /><path d="M20 21c0-3.9-3.6-7-8-7s-8 3.1-8 7" /></svg>
           )}
-        </div>
+        </button>
       </header>
-      <main className="content">
+      <main key={currentTab} className={`page ${direction}`}>
         {renderTab()}
       </main>
-      <BottomNav currentTab={currentTab} onTabChange={setCurrentTab} />
+      <BottomNav currentTab={currentTab} onTabChange={changeTab} />
     </div>
   );
 }

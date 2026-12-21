@@ -1,37 +1,69 @@
-# SPEC.md — Project Specification
+# SPEC.md — Project Specification (v3: "The money copilot that's only on your side")
 
 > **Status**: `FINALIZED`
+> **Supersedes**: v1/v2 spec (see git history). Finalized 2026-11-30.
 
 ## Vision
-FinPilot is a professional, mobile-first financial planning PWA that helps users safely manage their spending, set goals, and build investment readiness through market intelligence, paper trading, and an educational AI assistant—all without the risks of real trading or personalized buy/sell recommendations in the first release.
+FinPilot is a mobile-first money copilot for India. It tells users what to do with every salary,
+protects them from bad financial products, and **never sells them a financial product**.
+It earns only from subscriptions, so it can say what conflicted apps can't.
+
+## Positioning
+- **One-liner**: "Your money's co-pilot. Never its salesman."
+- **Core promise**: Know what to do with every rupee — and what never to sign.
+- **Launch segment**: salaried first-job earners, 22–30. **First expansion**: freelancers / irregular income.
+
+## The three pillars
+1. **Salary Day Autopilot** (habit) — on salary day, build the month plan: bills & EMIs reserved,
+   goals funded, card dues planned → one daily safe-to-spend number with nudges.
+2. **Second Opinion** (differentiator) — analyse an insurance policy, loan/BNPL offer, credit-card
+   statement or "guaranteed returns" message: true cost, real return (IRR), lock-ins, red flags.
+   Facts and calculations only — never "buy/sell X".
+3. **No-Conflict Pledge** (moat) — revenue only from subscriptions. No commissions, no lending
+   referrals, no data sale. Published in-app ("How we make money").
 
 ## Goals
-1. Deliver a complete budgeting experience (Income, Essential/Flexible expenses, Bills, Safe-to-Spend).
-2. Provide a market intelligence dashboard (Indices, Equities, Watchlists, Asset discovery).
-3. Create a realistic "Paper Portfolio" to simulate investments and teach users about asset allocation.
-4. Integrate a non-advisory FinPilot AI to explain financial metrics, patterns, and scenarios.
-5. Ship as an installable React PWA with offline shell, local storage, and high-quality UI/UX (themes, animations).
+1. Daily safe-to-spend driven by real transactions, not onboarding estimates.
+2. Bills, subscriptions and card-due tracking with reminders.
+3. Second Opinion v1 for endowment/ULIP policies, loans/BNPL, credit-card minimum-due, scam messages.
+4. Net worth + Portfolio X-ray from user-owned data (CAS upload, manual assets).
+5. Educational AI assistant with hard guardrails.
+6. Freemium SaaS: Free / Pro / Family plans via Razorpay; B2B pilots later.
 
-## Non-Goals (Out of Scope)
-- Depositing real investment money or custody of funds.
-- Real-money orders or CFDs.
-- Automatic trading or executing trades on the user's behalf.
-- Personalized buy/sell recommendations.
-- Claims about expected returns or guaranteed performance.
-- Live bank connections, account authentication, and regulated broker execution (slated for later releases).
+## Compliance boundaries (non-negotiable)
+- **No personalised investment advice** and **no buy/sell/target calls** on specific securities
+  (SEBI IA / RA regulations). No mapping of risk profile → specific securities.
+- **No commissions** of any kind (pledge + avoids distribution/advice conflict).
+- Paper trading is labelled virtual/educational everywhere.
+- Second Opinion outputs are factual analyses of terms the user supplies, with disclaimers.
+- AI assistant refuses buy/sell/"which fund" questions and redirects to education.
+- DPDP Act: explicit consent, privacy policy, deletion, grievance contact.
+- Account Aggregator only via a regulated partner; uploads (statements, CAS) first.
+- All of the above to be reviewed by a SEBI/fintech lawyer before public launch.
 
-## Users
-Students, salaried workers, freelancers, and households looking for a centralized financial control center to budget effectively and learn to invest safely.
+## Non-Goals
+- Real-money trading, custody, order execution.
+- Selling or distributing MFs, insurance, loans or cards.
+- Stock tips, research reports, return guarantees.
+- Licensed advice in-house (later: referral to SEBI-registered advisers only).
+
+## Users & problems
+| Problem | Pillar |
+|---|---|
+| Salary disappears by the 20th | Salary Day Autopilot |
+| Missed card dues, forgotten subscriptions | Bills hub |
+| Mis-sold policies, costly loans, scams | Second Opinion |
+| Money scattered across apps | Net worth + CAS import |
+| Tax scramble in March | Tax copilot (later) |
+| Irregular freelance income | Freelancer mode (later) |
 
 ## Constraints
-- Technical: React PWA, offline shell, seeded demonstration data/delayed market data initially. Local encrypted preference storage.
-- Functional: Must avoid regulated investment advisory triggers (no real trading or guaranteed returns).
-- UI/UX: Must be highly aesthetic, responsive, and support four themes and reduced motion.
+- Technical: React PWA (Vite), Node/Express backend, Firebase Auth + Firestore, Gemini for AI.
+- Server must not trust the client: auth tokens verified, rate limits, strict CORS.
+- UI: 4 themes, reduced-motion support, Indian number formatting.
 
-## Success Criteria
-- [ ] Users can complete the 8-step onboarding and see a calculated "Safe-to-spend" amount.
-- [ ] Users can categorize transactions and view a summary of flexible money.
-- [ ] Users can browse market data and add stocks/funds to a watchlist.
-- [ ] Users can execute paper trades and view a simulated portfolio.
-- [ ] AI successfully provides contextual explanations with appropriate disclaimers without giving financial advice.
-- [ ] PWA is installable and works offline.
+## Success criteria (beta)
+- [ ] 100 beta users; ≥40% return on their next salary day.
+- [ ] ≥30% of beta users run at least one Second Opinion; ≥10% share a result.
+- [ ] Zero compliance-boundary violations in AI red-team test set.
+- [ ] ≥3% free → Pro conversion within 60 days of paid launch.

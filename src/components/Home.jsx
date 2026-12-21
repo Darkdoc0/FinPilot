@@ -1,92 +1,134 @@
-import React from 'react';
+import AnimatedNumber from './ui/AnimatedNumber';
+import { useToast } from './ui/Toast';
+import { formatINR } from './ui/hooks';
 
-function Home({ profile, onTabChange }) {
-  const totalIncome = Number(profile?.income) || 0;
-  const totalEssential = Number(profile?.essentialExpenses) || 0;
-  // Basic math: 20% of income goes to goals/invest by default if not set
-  const savingsTarget = totalIncome * 0.2;
-  const safeToSpend = totalIncome - totalEssential - savingsTarget;
-  const dailyPace = Math.floor(safeToSpend / 30);
+const DAY = 24 * 60 * 60 * 1000;
+
+const greetingFor = (hour) => {
+  if (hour < 5) return 'Good evening';
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+};
+
+const Chevron = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg>
+);
+
+export function computeBudget(profile) {
+  const income = Number(profile?.income) || 0;
+  const essential = Number(profile?.essentialExpenses) || 0;
+  const savingsTarget = income * 0.2;
+  const safeToSpend = Math.max(0, income - essential - savingsTarget);
+  return { income, essential, savingsTarget, safeToSpend };
+}
+
+function Home({ profile, onTabChange = () => {} }) {
+  const toast = useToast();
+  const now = new Date();
+  const { income, essential, safeToSpend } = computeBudget(profile);
+
+  const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  const daysLeft = Math.max(1, monthEnd.getDate() - now.getDate() + 1);
+  const dailyPace = Math.floor(safeToSpend / daysLeft);
+
+  // Current week, Monday → Sunday
+  const mondayOffset = (now.getDay() + 6) % 7;
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - mondayOffset);
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(monday.getTime() + i * DAY);
+    const diff = Math.round((d - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / DAY);
+    return {
+      key: i,
+      day: d.toLocaleDateString('en-IN', { weekday: 'short' }),
+      date: d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
+      isToday: diff === 0,
+      isPast: diff < 0,
+      height: diff === 0 ? 100 : diff < 0 ? 55 : 78,
+    };
+  });
+
+  const essentialShare = income > 0 ? Math.round((essential / income) * 100) : 0;
+  const overGuideline = essentialShare > 50;
 
   return (
-    <div className="home-dashboard animate-fade-in">
-      <header className="mb-4">
-        <h1 style={{ fontSize: '1.75rem', fontWeight: '900', letterSpacing: '-0.05em', marginBottom: '0.25rem', color: 'var(--color-text)' }}>Good morning, {profile?.name || 'Aarav'}</h1>
-        <p className="text-muted" style={{ fontSize: '0.95rem' }}>Monday, 5 October</p>
+    <div className="stagger">
+      <header className="page-header">
+        <h1 className="page-title">{greetingFor(now.getHours())}, {profile?.name || 'there'}</h1>
+        <p className="page-subtitle">{now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       </header>
 
-      <div className="safe-card mb-6">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-          <span className="font-semibold" style={{ color: 'var(--color-text)', fontSize: '0.85rem' }}>Safe to spend until 31 Oct</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ color: 'var(--color-text-muted)' }}>
-            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2"/>
-            <path d="M12 17V11" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-            <circle cx="12" cy="8" r="1" fill="currentColor"/>
-          </svg>
-        </div>
-        
-        <div style={{ margin: '0.75rem 0 0.25rem 0' }}>
-          <span style={{ fontSize: '4rem', fontWeight: '900', color: 'var(--card-safe-text)', lineHeight: '1', letterSpacing: '-0.04em' }}>
-            ₹{safeToSpend > 0 ? safeToSpend : 0}
+      <section className="safe-card mb-6" aria-label="Safe to spend">
+        <div className="flex items-center gap-1">
+          <span className="font-semibold text-sm">
+            Safe to spend until {monthEnd.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+          </span>
+          <span className="text-muted" title="Income minus essentials minus a 20% savings target">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9" /><path d="M12 16.5v-5" strokeLinecap="round" /><circle cx="12" cy="8" r="0.6" fill="currentColor" /></svg>
           </span>
         </div>
-        
-        <p className="font-bold mb-4" style={{ color: 'var(--color-text)', fontSize: '1.05rem', letterSpacing: '-0.02em' }}>
-          ₹{dailyPace > 0 ? dailyPace : 0} per day
+
+        <div className="safe-amount" style={{ margin: '0.75rem 0 0.35rem' }}>
+          <AnimatedNumber value={safeToSpend} format={(n) => formatINR(n)} />
+        </div>
+
+        <p className="font-bold m-0" style={{ fontSize: '1.02rem' }}>
+          {formatINR(dailyPace)} per day <span className="text-muted font-semibold text-sm">· {daysLeft} days left</span>
         </p>
 
-        {/* Mock Chart */}
-        <div className="chart-container">
-          {[
-            { day: 'Mon', date: '5 Oct', height: '100%', fill: '#3b82f6' },
-            { day: 'Tue', date: '6 Oct', height: '80%', fill: '#73e3b1' },
-            { day: 'Wed', date: '7 Oct', height: '80%', fill: '#73e3b1' },
-            { day: 'Thu', date: '8 Oct', height: '80%', fill: '#73e3b1' },
-            { day: 'Fri', date: '9 Oct', height: '80%', fill: '#73e3b1' },
-            { day: 'Sat', date: '10 Oct', height: '80%', fill: '#73e3b1' },
-            { day: 'Sun', date: '11 Oct', height: '80%', fill: '#73e3b1' }
-          ].map((bar, i) => (
-            <div key={i} className="chart-col">
-              <div className="font-bold mb-1" style={{ color: 'var(--color-text)', fontSize: '0.65rem', letterSpacing: '-0.02em' }}>₹{dailyPace > 0 ? dailyPace : 0}</div>
+        <div className="chart-container" aria-hidden="true">
+          {week.map((bar, i) => (
+            <div key={bar.key} className={`chart-col ${bar.isToday ? 'is-today' : ''} ${bar.isPast ? 'is-past' : ''}`}>
+              <div className="chart-value tabular">{bar.isPast ? '' : formatINR(dailyPace)}</div>
               <div className="chart-bar-bg">
-                <div className="chart-bar-fill" style={{ height: bar.height, background: bar.fill }}></div>
+                <div className="chart-bar-fill" style={{ height: `${bar.height}%`, animationDelay: `${200 + i * 60}ms` }} />
               </div>
-              <div className="font-semibold" style={{ fontSize: '0.65rem', marginTop: '0.5rem', color: 'var(--color-text-muted)' }}>{bar.day}</div>
-              <div style={{ fontSize: '0.6rem', color: 'var(--color-text-muted)' }}>{bar.date}</div>
+              <div className="chart-day">{bar.day}</div>
+              <div className="chart-date">{bar.date}</div>
             </div>
           ))}
         </div>
+      </section>
+
+      <div className="section-head">
+        <h2 className="section-title">Upcoming payments</h2>
+        <button className="link-btn" onClick={() => onTabChange('transactions')}>
+          See all <Chevron />
+        </button>
       </div>
 
-      <div className="flex justify-between items-center mb-4">
-        <h2 style={{ fontSize: '1.1rem', fontWeight: '800', margin: 0, color: 'var(--color-text)' }}>Upcoming payments</h2>
-        <span className="text-primary font-semibold text-sm cursor-pointer" onClick={() => onTabChange('transactions')}>See all &gt;</span>
+      <div className="card mb-6 empty-state" style={{ padding: '1.5rem 1rem' }}>
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 11h18" /></svg>
+        <p className="text-sm mb-3">No upcoming payments added yet.</p>
+        <button className="btn btn-sm" onClick={() => toast('Bill reminders are coming soon', 'info')}>
+          + Add payment
+        </button>
       </div>
 
-      <div className="mb-4 flex-col gap-4">
-        <div style={{ padding: '1rem', background: 'var(--color-surface)', borderRadius: '1rem', border: '1px solid var(--color-border)', textAlign: 'center' }}>
-           <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem', marginBottom: '0.5rem' }}>No upcoming payments added yet.</p>
-           <button className="btn-primary" style={{ padding: '0.5rem 1rem', fontSize: '0.85rem' }} onClick={() => alert('Add payment functionality coming soon!')}>+ Add Payment</button>
-        </div>
-      </div>
-
-      <div className="insight-card mb-6 interactive-card" onClick={() => alert('Detailed insights coming soon!')}>
+      <button
+        className={`insight-card interactive-card mb-6 ${overGuideline ? '' : 'is-good'}`}
+        onClick={() => onTabChange('plan')}
+      >
         <div className="insight-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M11 2V12M11 12H7C7 9.5 7 5.5 8 2C9 2 10.5 2 11 2V12ZM11 12V22M15 2V22M15 2C16 2 17.5 3.5 17.5 5.5C17.5 7.5 16 9 15 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
+          {overGuideline ? (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 8v5M12 16.5v.01" /><circle cx="12" cy="12" r="9" /></svg>
+          ) : (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+          )}
         </div>
-        <div className="flex-grow">
-          <div style={{ fontSize: '0.75rem', fontWeight: '800', color: 'var(--color-danger-text)', marginBottom: '0.1rem' }}>Insight</div>
-          <h4 className="m-0" style={{ fontSize: '0.95rem', fontWeight: '800', color: 'var(--color-text)', letterSpacing: '-0.02em', lineHeight: '1.3' }}>
-            Eating out is ₹{Math.floor(totalIncome * 0.05).toLocaleString()} above your usual pace.
-          </h4>
+        <div className="flex-1">
+          <div className="eyebrow" style={{ color: overGuideline ? 'var(--color-danger-text)' : 'var(--color-success)' }}>Insight</div>
+          <div className="font-bold" style={{ fontSize: '0.95rem', lineHeight: 1.35 }}>
+            {overGuideline
+              ? `Essentials take ${essentialShare}% of your income — above the 50% guideline.`
+              : `Essentials are ${essentialShare}% of your income — within the 50% guideline.`}
+          </div>
         </div>
-        <div style={{ color: 'var(--color-text-muted)', fontWeight: '300', fontSize: '1.25rem' }}>&gt;</div>
-      </div>
+        <span className="text-muted"><Chevron /></span>
+      </button>
 
-      <button className="btn-primary btn-block mb-4" style={{ backgroundColor: 'var(--color-primary)' }} onClick={() => onTabChange('plan')}>
-        Review my plan<span className="ml-2 font-bold" style={{ fontSize: '1.2rem', paddingLeft: '4px' }}>&gt;</span>
+      <button className="btn-primary btn-block mb-4" onClick={() => onTabChange('plan')}>
+        Review my plan <Chevron />
       </button>
     </div>
   );
